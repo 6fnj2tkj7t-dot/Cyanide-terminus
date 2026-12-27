@@ -2,27 +2,51 @@ name: Build Cyanide Terminus 24A437
 
 on:
   push:
+    branches: [ main ]
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build:
     runs-on: macos-latest
+
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
       - name: Apply 24A437 profile
-        run: python3 apply_24a437.py
+        run: |
+          python3 --version
+          python3 apply_24a437.py
 
       - name: Build unsigned IPA
         run: |
-          chmod +x scripts/build.sh
-          ./scripts/build.sh || bash build.sh
+          chmod +x scripts/build.sh 2>/dev/null || true
+          if [ -f scripts/build.sh ]; then
+            bash scripts/build.sh
+          elif [ -f build.sh ]; then
+            bash build.sh
+          else
+            xcodebuild \
+              -project Cyanide.xcodeproj \
+              -scheme Cyanide \
+              -sdk iphoneos \
+              -configuration Debug \
+              CODE_SIGNING_ALLOWED=NO \
+              build
+          fi
 
-      - name: Upload IPA
+      - name: Collect IPA files
+        run: |
+          mkdir -p out
+          find . -name "*.ipa" -not -path "./out/*" -exec cp {} out/ \;
+          ls -la out/
+
+      - name: Upload IPA Artifact
         uses: actions/upload-artifact@v4
         with:
           name: Cyanide-24A437.ipa
-          path: |
-            build/Cyanide.ipa
-            Cyanide.ipa
-            **/*.ipa
+          path: out/*.ipa
+          if-no-files-found: error
