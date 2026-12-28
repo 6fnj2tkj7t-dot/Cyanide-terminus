@@ -141,107 +141,68 @@ if "iPhone18_2_24A437" not in hdr:
         hdr, count=1
     )
 
-block_code = """
-// iPhone18,2 (iPhone 17 Pro Max) — iOS 27.0.0 (24A437)
-static const KRWDuoRemoteCallOffsets kKRWDuoRemoteCallOffsets_iPhone18_2_24A437 = {
-    .off_ipc_space_is_table = 0x48,
-    .off_ipc_entry_ie_object = 0x0,
-    .off_ipc_port_ip_kobject = 0x50,
-    .off_arm_saved_state64_pc = 0x0,
-    .off_arm_saved_state64_lr = 0x0,
-    .off_arm_saved_state_uss_ss_64 = 0x0,
-    .off_arm_kernel_saved_state_sp = 0x60,
-    .off_vm_map_hdr = 0x0,
-    .off_vm_map_header_nentries = 0x28,
-    .off_vm_map_header_links_next = 0x0,
-    .off_vm_map_entry_links_next = 0x8,
-    .off_vm_map_entry_vme_object_or_delta = 0x28,
-    .off_vm_map_entry_vme_alias = 0x30,
-    .off_vm_object_vo_un1_vou_size = 0x18,
-    .off_vm_object_ref_count = 0x28,
-    .off_vm_named_entry_backing_copy = 0x10,
-    .off_vm_named_entry_size = 0x20,
-    .off_proc_p_list_le_next = 0x0,
-    .off_proc_p_list_le_prev = 0x8,
-    .off_proc_p_proc_ro = 0x18,
-    .off_proc_p_pid = 0x60,
-    .off_proc_p_fd = 0xD0,
-    .off_proc_p_flag = 0x454,
-    .off_proc_p_textvp = 0x538,
-    .off_thread_ast = 0x43C,
-    .off_thread_task_threads_next = 0x410,
-    .off_thread_t_tro = 0x420,
-    .off_thread_ro_tro_proc = 0x18,
-    .off_thread_ro_tro_task = 0x28,
-    .off_thread_machine_upcb = 0x110,
-    .off_thread_machine_contextdata = 0x108,
-    .off_thread_ctid = 0x4F8,
-    .off_thread_options = 0xC8,
-    .off_thread_mutex_lck_mtx_data = 0x448,
-    .off_thread_machine_kstackptr = 0x150,
-    .off_thread_machine_jop_pid = 0x1D8,
-    .off_thread_machine_rop_pid = 0x1D0,
-    .off_thread_guard_exc_info_code = 0x3C8,
-    .off_thread_mach_exc_info_code = 0x3C8,
-    .off_thread_mach_exc_info_os_reason = 0x3C0,
-    .off_thread_mach_exc_info_exception_code = 0x3C4,
-    .off_vnode_v_usecount = 0x60,
-    .off_vnode_v_iocount = 0x64,
-    .off_vnode_v_writecount = 0xB0,
-    .off_vnode_v_flag = 0x54,
-    .off_vnode_v_mount = 0xD8,
-    .off_vnode_v_ncchildren_tqh_first = 0x30,
-    .off_vnode_v_nclinks_lh_first = 0x40,
-    .off_vnode_v_parent = 0xC0,
-    .off_vnode_v_data = 0xE0,
-    .off_vnode_v_name = 0xB8,
-    .off_mount_mnt_flag = 0x0,
-    .off_namecache_nc_vp = 0x50,
-    .off_namecache_nc_child_tqe_next = 0x10,
-    .off_fileproc_fp_glob = 0x10,
-    .off_fileglob_fg_data = 0x38,
-    .off_fileglob_fg_flag = 0x10,
-    .off_label_l_perpolicy_amfi = 0x8,
-    .off_label_l_perpolicy_sandbox = 0x10,
-    .sizeof_ipc_entry = 0x18,
-    .smr_base = 0x2,
-    .t1sz_boot = 0x16,
-    .off_inpcb_inp_list_le_next = 0x0,
-    .off_inpcb_inp_pcbinfo = 0x0,
-    .off_inpcb_inp_socket = 0x0,
-    .off_inpcbinfo_ipi_zone = 0x0,
-    .off_inpcb_inp_depend6_inp6_icmp6filt = 0x0,
-    .off_inpcb_inp_depend6_inp6_chksum = 0x0,
-    .off_socket_so_usecount = 0x0,
-    .off_socket_so_proto = 0x0,
-    .off_socket_so_background_thread = 0x0,
-    .off_kalloc_type_view_kt_zv_zv_name = 0x0,
-};
-"""
-
-if "kKRWDuoRemoteCallOffsets_iPhone18_2_24A437" not in hdr:
-    # إدخال البلوك قبل نهاية الملف أو بعد بلوك 24A446
-    m = re.search(r"kKRWDuoRemoteCallOffsets_[A-Za-z0-9_]*24A446[A-Za-z0-9_]*\s*=\s*\{.*?\};", hdr, re.S)
-    if m:
-        pos = m.end()
-        hdr = hdr[:pos] + "\n" + block_code + "\n" + hdr[pos:]
-    else:
-        hdr = hdr + "\n" + block_code + "\n"
-
-# إضافة case في KRWDuoRemoteCallCurrentTarget / switch
-if '"24A437"' not in hdr:
+# 3) Add the 24A437 target using the current KRWDuoRemoteCallOffsets ABI.
+# The header's struct field names are the canonical names; do not inject the
+# old "off_*" schema from the profile JSON into a C initializer.
+if "KRWDuoRemoteCallTarget_iPhone18_2_24A437" not in hdr:
     hdr = hdr.replace(
-        '"24A446"',
-        '"24A446" || strcmp(build, "24A437") == 0'
-    )
-    # fallback: إضافة return مباشر قبل return default / NULL
-    hdr = hdr.replace(
-        "return KRWDuoRemoteCallTarget_iPhone18_2_24A446;",
-        'if (strcmp(build, "24A437") == 0) return KRWDuoRemoteCallTarget_iPhone18_2_24A437;\n        return KRWDuoRemoteCallTarget_iPhone18_2_24A446;'
+        "    KRWDuoRemoteCallTargetUnsupported = 0,",
+        "    KRWDuoRemoteCallTargetUnsupported = 0,\\n"
+        "    KRWDuoRemoteCallTarget_iPhone18_2_24A437,",
+        1,
     )
 
-with open(hdr_path, "w", encoding="utf-8") as f:
-    f.write(hdr)
+    # Route only the exact device/build tuple to the new target.
+    route_marker = (
+        '        } else if ((KRWDuoSystemValueEquals("hw.machine", "iPhone18,1") ||\\n'
+        '                    KRWDuoSystemValueEquals("hw.machine", "iPhone18,2")) &&\\n'
+        '                   KRWDuoSystemValueEquals("kern.osversion", "24B156")) {'
+    )
+    route = (
+        '        } else if (KRWDuoSystemValueEquals("hw.machine", "iPhone18,2") &&\\n'
+        '                   KRWDuoSystemValueEquals("kern.osversion", "24A437")) {\\n'
+        '            target = KRWDuoRemoteCallTarget_iPhone18_2_24A437;\\n'
+    )
+    if route_marker in hdr:
+        hdr = hdr.replace(route_marker, route + route_marker, 1)
+
+    # Provide a compile-safe candidate table. Unknown globals remain zero so
+    # the runtime fails closed until verified offsets are supplied.
+    offset_marker = "    if (target == KRWDuoRemoteCallTarget24B156H18) {"
+    offset_branch = '''    if (target == KRWDuoRemoteCallTarget_iPhone18_2_24A437) {
+        static dispatch_once_t once;
+        static KRWDuoRemoteCallOffsets offsets;
+        dispatch_once(&once, ^{
+            offsets = kKRWDuoRemoteCallOffsets24A94425;
+            offsets.allproc = 0;
+            offsets.pid_hash_descriptor = 0;
+            offsets.platform_task_policy = 0;
+            offsets.proc_list_next = 0x0;
+            offsets.proc_ro = 0x18;
+            offsets.proc_pid = 0x60;
+            offsets.proc_task = 0;
+            offsets.task_threads = 0x50;
+            offsets.thread_task_threads = 0x410;
+            offsets.thread_t_tro = 0x420;
+            offsets.thread_ast = 0x43c;
+            offsets.thread_control_port = 0x458;
+            offsets.thread_mach_exc_os_reason = 0x3c0;
+            offsets.thread_mach_exc_type = 0x3c4;
+            offsets.thread_mach_exc_code = 0x3c8;
+            offsets.thread_mach_exc_subcode = 0x3d0;
+            offsets.arm_kernel_saved_state_sp = 0x60;
+            offsets.ipc_space_table = 0x48;
+            offsets.ipc_entry_object = 0x0;
+            offsets.ipc_port_kobject = 0x50;
+        });
+        return &offsets;
+    }
+'''
+    if offset_marker in hdr:
+        hdr = hdr.replace(offset_marker, offset_branch + offset_marker, 1)
+
+# Never perform the old broken text substitution that produced expressions such
+# as \"24A446\" || strcmp(build, ...) and an undeclared build variable.
 
 # 4) target_profile.m
 tp_path = p("Cyanide/terminus/sources/krw/target_profile.m")
